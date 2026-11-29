@@ -18,7 +18,7 @@ import subprocess
 import unittest
 from datetime import date, datetime, timedelta
 
-RUTA_MODULO = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'frontend', 'static', 'alarmas_nativas.js')
+RUTA_MODULO = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'frontend', 'static', 'alarmas_nativas.js')
 
 # ---------------------------------------------------------------------------
 # Programa de Node que ejecuta un escenario. Es el "navegador falso": carga alarmas_nativas.js tal cual,
