@@ -58,7 +58,7 @@ Marca cada punto; si alguno falla, no se entrega.
 
 - [x] Consola del navegador (F12) sin errores en rojo durante el uso normal (incluidos registros de `pwa.js` y `sw.js`).
 - [x] `npx eslint frontend/static` sin errores (sin bloques `catch` vacíos, regla 3.18.2).
-- [x] Todos los tests de `backend` en verde (incluido `test_pwa.py`), sin tocar la base de datos real.
+- [x] Todos los tests de `backend` en verde, sin tocar la base de datos real.
 
 ## 8. App móvil Android (P3)
 
@@ -70,3 +70,9 @@ Marca cada punto; si alguno falla, no se entrega.
 - [ ] Activar modo avión: aparece `/offline`, el botón SOS muestra el plan alternativo para llamar al 112.
 - [ ] Abrir `saludos://vincular?c=...` desde Android y comprobar que la app entra en la pantalla de vinculación.
 - [ ] Compilar `assembleDebug` y `assembleRelease`; no debe aparecer ningún secreto en Git.
+- [ ] Alarma de recordatorios: suena y vibra con la pantalla bloqueada, la aplicación cerrada del todo o en segundo plano.
+- [ ] Tras reiniciar el móvil, las alarmas siguen programadas y suenan.
+- [ ] Tocar la notificación abre el aviso, crea el registro de toma y el supervisor ve la toma sin confirmar.
+- [ ] «Ya lo hice» y «Posponer 10 min» desde la notificación funcionan.
+- [ ] Al crear la primera alarma, la app pide el permiso de notificaciones (no nada más abrirla).
+- [ ] Con la app abierta, la alarma no suena dos veces (notificación y sonido web).
