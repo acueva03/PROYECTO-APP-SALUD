@@ -53,6 +53,13 @@
        <span id="estado-pantalla"></span></p>
     <button id="btn-activar-sonido-alarma" class="btn btn-primario" type="button">🔔 Activar sonido de alarmas</button>
 </div>
+
+<!-- PERMISOS DE LAS ALARMAS DEL MÓVIL (alarmas_nativas.js). Solo se ve en la app móvil y si falta algún permiso -->
+<div id="aviso-alarmas-nativas" class="banner banner-aviso aviso-pantalla" role="region" aria-label="Permisos para las alarmas" hidden>
+    <p id="texto-alarmas-nativas"></p>
+    <button id="btn-alarmas-nativas" class="btn btn-primario" type="button"></button>
+</div>
+
 {% endblock %}
 
 {% block contenido %}
@@ -259,6 +266,7 @@
 <script src="{{ url_for('static', filename='errores.js') }}"></script>
 <script src="{{ url_for('static', filename='accesibilidad.js') }}"></script>
 <script src="{{ url_for('static', filename='conexion.js') }}"></script>
+<script src="{{ url_for('static', filename='alarmas_nativas.js') }}"></script>
 <script src="{{ url_for('static', filename='checkin.js') }}"></script>
 <script src="{{ url_for('static', filename='salud.js') }}"></script>
 <script src="{{ url_for('static', filename='vinculos_paciente.js') }}"></script>

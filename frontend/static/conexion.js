@@ -208,6 +208,7 @@ async function cargarAlarmas() {
         if (huella !== huellaAlarmas) {
             huellaAlarmas = huella;
             mostrarListaAlarmas();
+                        if (window.AlarmasNativas) window.AlarmasNativas.sincronizar(todas);   // notificaciones locales del móvil
         }
     } catch (error) {
         const tipo = Errores.registrar('cargar las alarmas', error);
@@ -273,6 +274,7 @@ function crearItemAviso(aviso) {
 }
 
 function reproducirSonido() {
+    if (window.AlarmasNativas && window.AlarmasNativas.silenciarSonidoWeb) return;   // en la app móvil suena solo la notificación
     sonidoAlarma.play()
         .then(() => { btnSonidoAlarma.hidden = true; })
         .catch((error) => {
@@ -333,6 +335,7 @@ function detenerAviso() {
 function confirmarAviso(aviso) {
     quitarDePantalla(aviso);
     aviso.confirmado = true;
+    if (window.AlarmasNativas) window.AlarmasNativas.alConfirmar(aviso);       // quita la notificación y su recordatorio pospuesto
     if (aviso.registroId) aviso.confirmando = confirmarToma(aviso);
     else aviso.confirmarAlLlegar = true;     // registrarSonada confirmará en cuanto el servidor responda
     anadirAHechas(aviso);
@@ -720,10 +723,38 @@ formAlarma.addEventListener('submit', async (evento) => {
         fieldsetDias.hidden = true;     // reset() vuelve a "Solo una vez"
         prepararCampoFecha();
         await cargarAlarmas();
+        if (window.AlarmasNativas) window.AlarmasNativas.alCrearAlarma();      // pide el permiso de notificaciones
     } catch (error) {
         mostrarMensajeAlarma(textoDeError(error, 'crear la alarma'), true);
     }
 });
+
+// ===================================================================
+// PUENTE CON alarmas_nativas.js (P5, bloque A): notificaciones locales del móvil
+// Solo lo usa alarmas_nativas.js; en el navegador normal nadie lo llama.
+// ===================================================================
+window.ConexionAlarmas = {
+    cargadas() { return alarmasCargadasUnaVez; },
+    // La alarma con ese título y dosis (activa o no), o null
+    buscar(titulo, dosis) {
+        return alarmas.concat(alarmasInactivas).find(a => a.titulo === titulo && (a.dosis || '') === (dosis || '')) || null;
+    },
+    // Evita que el aviso de esta pantalla salte ahora para una alarma que ya se gestionó desde la notificación
+    marcarGestionada(alarmaId) {
+        const a = alarmas.find(x => x.id === alarmaId);
+        if (a) yaDisparadas.add(a.id + '|' + a.fecha + '|' + a.hora);
+    },
+    // Lo contrario: hace que el aviso vuelva a saltar (para los recordatorios pospuestos)
+    reabrir(alarmaId) {
+        const a = alarmas.find(x => x.id === alarmaId);
+        if (a) yaDisparadas.delete(a.id + '|' + a.fecha + '|' + a.hora);
+    },
+    // Quita de la pantalla el aviso de esa alarma (si estaba abierto)
+    cerrarAviso(titulo, dosis) {
+        avisosEnPantalla.filter(av => av.titulo === titulo && (av.dosis || '') === (dosis || '')).forEach(quitarDePantalla);
+    },
+    recargar: cargarAlarmas
+};
 
 // ===================================================================
 // ARRANQUE
