@@ -80,8 +80,6 @@ Leyenda de posición: ✅ Aceptada · 🟡 Aceptada con matiz (se justifica part
  
 ## 5. Lista de acciones acordadas
  
-> Las fechas son propuestas del grupo revisado para la verificación posterior. Cada punto lo comprobará el jefe de revisión.
- 
 | Acción | Responsable | Estado |
 |---|---|---|
 | A-04, A-05, A-06, A-07 (cierre y veracidad del Sprint 4) | Equipo de Desarrollo | Abierto |
