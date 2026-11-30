@@ -5,9 +5,11 @@ from datetime import timedelta
 from unittest.mock import patch
 from sqlalchemy import text
 
-from app import actualizar_columnas
+from app import app, actualizar_columnas
 from config_bd import url_base_de_datos, opciones_motor, describir_url, es_sqlite
 from models import db, hoy_madrid
+
+USA_SQLITE = es_sqlite(app.config['SQLALCHEMY_DATABASE_URI'])    # los tests también corren contra PostgreSQL en el CI
 
 
 class TestUrlBaseDeDatos(unittest.TestCase):
@@ -72,6 +74,8 @@ class TestActualizarColumnasSqlPortable(BaseTest):
     """actualizar_columnas() ya no usa 'DEFAULT 0' ni 'activa = 1' (PostgreSQL no los acepta con booleanos).
     Se comprueba que sigue actualizando una base antigua en SQLite."""
 
+    @unittest.skipUnless(USA_SQLITE, 'Solo para bases SQLite antiguas (usa PRAGMA y 0/1 como booleanos); '
+                                     'las de PostgreSQL ya nacen completas y actualizar_columnas desaparece con las migraciones')
     def test_anade_columnas_y_rellena_la_fecha(self):
         db.drop_all()
         # tablas "de antes": sin las columnas que se añadieron en sprints posteriores

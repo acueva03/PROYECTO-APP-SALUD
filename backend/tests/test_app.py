@@ -1,7 +1,8 @@
 import os
 import sys
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
-os.environ['DATABASE_URL'] = 'sqlite:///:memory:'   # CAMBIADO: antes de importar app, para no tocar app_salud.db
+from entorno_tests import fijar_url_de_tests
+fijar_url_de_tests()   # antes de importar app: BD en memoria (o PostgreSQL de pruebas), nunca app_salud.db
 
 import unittest
 import json
