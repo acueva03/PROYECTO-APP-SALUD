@@ -4,7 +4,8 @@ import re
 import secrets
 from datetime import datetime, timedelta, timezone
 from flask import Flask, render_template, request, jsonify, session, redirect, url_for, send_from_directory, make_response
-from sqlalchemy import inspect, text, or_
+from flask_migrate import Migrate
+from sqlalchemy import text, or_
 from models import (db, User, Alarm, HealthMetric, AlertSOS, MedicalProfile, RegistroToma,
                     PesoRegistro, CodigoVinculo, IntentoVinculo, IntentoLogin, VinculoLog,
                     ahora, hoy_madrid, a_iso_utc, ZONA)
@@ -14,7 +15,8 @@ from validaciones import (normalizar_username, validar_username,
                           hora_valida, dias_a_lista)
 from ficha import validar_ficha
 from esquema import comprobar_esquema
-from config_bd import url_base_de_datos, opciones_motor, describir_url
+from config_bd import url_base_de_datos, opciones_motor, describir_url, es_memoria
+from migraciones import aplicar_migraciones
 from vinculos import (generar_codigo, normalizar_codigo, formato_valido, hash_codigo,
                       formatear_codigo, generar_qr, MINUTOS_VALIDEZ, MAX_FALLOS,
                       VENTANA_MINUTOS, MENSAJE_CODIGO_INVALIDO)
@@ -65,35 +67,28 @@ app.register_blueprint(supervisor_bp)      # activa las rutas de supervisor_bp.p
 app.register_blueprint(notificaciones_bp)  # activa las rutas de notificaciones_bp.py (P4)
 app.register_blueprint(checkin_bp)         # activa las rutas de checkin_bp.py
 
-with app.app_context(): 
-    db.create_all()
+# Esquema de la base de datos. Desde el Sprint 4 lo gestionan las MIGRACIONES (carpeta migrations/, Alembic):
+# cada columna o tabla nueva de models.py lleva su migración en el mismo commit (ver README, "Reglas de trabajo").
+# render_as_batch=True hace que las migraciones también valgan para SQLite (que casi no admite ALTER TABLE).
+migrate = Migrate(app, db, directory=os.path.join(BASE_DIR, 'migrations'), render_as_batch=True)
 
-def actualizar_columnas():
-    necesarias = {
-        'alarms': [('fecha', 'VARCHAR(10)'),
-                   ('ultima_vez_sono', 'DATETIME'),
-                   ('dosis', 'VARCHAR(50)'),
-                   ('dias_semana', 'VARCHAR(20)'),
-                   ('eliminada', 'BOOLEAN NOT NULL DEFAULT FALSE'),  # riesgo 3.14 (borrado lógico); FALSE vale en SQLite y PostgreSQL (0 no)
-                   ('eliminada_en', 'DATETIME')],
-        'registros_toma': [('dosis', 'VARCHAR(50)')],
-        'users': [('username', 'VARCHAR(50)'),
-          ('password_hash', 'VARCHAR(256)')],                       # NUEVO 
-    }
-    inspector = inspect(db.engine)
-    with db.engine.begin() as con:
-        for tabla, columnas in necesarias.items():
-            existentes = {c['name'] for c in inspector.get_columns(tabla)}
-            for nombre, tipo in columnas:
-                if nombre not in existentes:
-                    con.execute(text(f'ALTER TABLE {tabla} ADD COLUMN {nombre} {tipo}'))
-        # NUEVO: SQLite no deja añadir UNIQUE con ALTER TABLE, así que se hace con un índice único
-        con.execute(text('CREATE UNIQUE INDEX IF NOT EXISTS ix_users_username ON users (username)'))
-        # activa = :activa con True (no "= 1"): PostgreSQL no compara un booleano con un entero
-        con.execute(text('UPDATE alarms SET fecha = :hoy WHERE fecha IS NULL AND activa = :activa'),
-                    {'hoy': hoy_madrid().isoformat(), 'activa': True})
 
-# NUEVO: da username a los usuarios que ya existían (Alberto -> alberto)
+def preparar_base_de_datos():
+    """Deja la base lista al arrancar. Tests (SQLite en memoria): se crean las tablas directamente.
+    Cualquier otra (SQLite local, PostgreSQL): migraciones.aplicar_migraciones()."""
+    if es_memoria(URL_BD):
+        db.create_all()
+    else:
+        aplicar_migraciones()
+    comprobar_esquema(db)
+
+
+with app.app_context():
+    preparar_base_de_datos()
+
+
+# Da username a las cuentas antiguas que no lo tenían (Alberto -> alberto). Ya no se ejecuta al arrancar:
+# se lanza a mano con  flask --app app rellenar-usernames  (solo hace falta con bases anteriores al Sprint 3).
 def rellenar_usernames():
     usados = {u.username for u in User.query.filter(User.username.isnot(None)).all()}
     for u in User.query.filter(User.username.is_(None)).all():
@@ -104,10 +99,12 @@ def rellenar_usernames():
         usados.add(candidato)
     db.session.commit()
 
-with app.app_context():
-    actualizar_columnas()
-    rellenar_usernames()                                              # NUEVO
-    comprobar_esquema(db)                                            # NUEVO
+
+@app.cli.command('rellenar-usernames')
+def comando_rellenar_usernames():
+    """Da nombre de usuario a las cuentas que no lo tienen."""
+    rellenar_usernames()
+    print('Hecho.')
 
 def guardar_en_bd():
     try:

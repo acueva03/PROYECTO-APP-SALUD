@@ -28,6 +28,11 @@ def es_sqlite(url):
     return url.startswith('sqlite')
 
 
+def es_memoria(url):
+    """SQLite en memoria: la usan los tests, y su esquema lo crean ellos (db.create_all()), no las migraciones."""
+    return es_sqlite(url) and ':memory:' in url
+
+
 def opciones_motor(url):
     """Opciones de conexión según el motor.
 

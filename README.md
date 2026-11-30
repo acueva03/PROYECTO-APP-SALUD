@@ -55,7 +55,7 @@ Archivos de JavaScript relevantes: `sos.js` (botón SOS, independiente del resto
 
 ### Reglas de trabajo
 
-- Toda columna nueva de la base de datos se añade en `models.py` **y** en `actualizar_columnas()` en el mismo commit.
+- Todo cambio en la base de datos (columna, tabla o índice nuevos) se hace en `models.py` **y** en una migración, en el mismo commit. Desde `backend/`: `flask --app app db migrate -m "qué cambia"`, revisa a mano el archivo nuevo de `backend/migrations/versions/` y comprueba con `flask --app app db upgrade`. El CI falla (`flask db check`) si cambias `models.py` y olvidas la migración. La app aplica las migraciones sola al arrancar. Ya no existe `actualizar_columnas()`.
 - Antes de ejecutar los tests, haz una copia de seguridad: `python3 backend/backup_bd.py`.
 - Los tests usan una base de datos en memoria (`tests/base_tests.py` lo comprueba) y nunca deben tocar `app_salud.db`.
 - Cada funcionalidad nueva lleva, como mínimo, 3 tests.

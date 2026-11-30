@@ -3,13 +3,9 @@ from base_tests import BaseTest      # primero: fija DATABASE_URL en memoria ant
 import unittest
 from datetime import timedelta
 from unittest.mock import patch
-from sqlalchemy import text
 
-from app import app, actualizar_columnas
-from config_bd import url_base_de_datos, opciones_motor, describir_url, es_sqlite
-from models import db, hoy_madrid
-
-USA_SQLITE = es_sqlite(app.config['SQLALCHEMY_DATABASE_URI'])    # los tests también corren contra PostgreSQL en el CI
+from config_bd import url_base_de_datos, opciones_motor, describir_url, es_sqlite, es_memoria
+from models import hoy_madrid
 
 
 class TestUrlBaseDeDatos(unittest.TestCase):
@@ -70,36 +66,17 @@ class TestDescribirUrl(unittest.TestCase):
         self.assertIn('no válida', describir_url('esto no es una url'))
 
 
-class TestActualizarColumnasSqlPortable(BaseTest):
-    """actualizar_columnas() ya no usa 'DEFAULT 0' ni 'activa = 1' (PostgreSQL no los acepta con booleanos).
-    Se comprueba que sigue actualizando una base antigua en SQLite."""
+class TestEsMemoria(unittest.TestCase):
+    """Solo la SQLite en memoria (los tests) crea sus tablas con create_all; el resto usa migraciones."""
 
-    @unittest.skipUnless(USA_SQLITE, 'Solo para bases SQLite antiguas (usa PRAGMA y 0/1 como booleanos); '
-                                     'las de PostgreSQL ya nacen completas y actualizar_columnas desaparece con las migraciones')
-    def test_anade_columnas_y_rellena_la_fecha(self):
-        db.drop_all()
-        # tablas "de antes": sin las columnas que se añadieron en sprints posteriores
-        db.session.execute(text('CREATE TABLE users (id INTEGER PRIMARY KEY, nombre VARCHAR(100), rol VARCHAR(20))'))
-        db.session.execute(text('CREATE TABLE registros_toma (id INTEGER PRIMARY KEY, titulo VARCHAR(100))'))
-        db.session.execute(text('CREATE TABLE alarms (id INTEGER PRIMARY KEY, user_id INTEGER, titulo VARCHAR(100), '
-                                'hora VARCHAR(5), es_repetitiva BOOLEAN, activa BOOLEAN)'))
-        db.session.execute(text("INSERT INTO alarms (user_id, titulo, hora, es_repetitiva, activa) "
-                                "VALUES (1, 'Activa', '08:00', 0, 1), (1, 'Pausada', '09:00', 0, 0)"))
-        db.session.commit()
+    def test_sqlite_en_memoria(self):
+        self.assertTrue(es_memoria('sqlite:///:memory:'))
 
-        actualizar_columnas()
+    def test_sqlite_de_archivo_usa_migraciones(self):
+        self.assertFalse(es_memoria('sqlite:////ruta/app_salud.db'))
 
-        columnas = {fila[1] for fila in db.session.execute(text('PRAGMA table_info(alarms)'))}
-        self.assertTrue({'fecha', 'dosis', 'dias_semana', 'eliminada', 'eliminada_en'} <= columnas)
-        filas = {f.titulo: f for f in db.session.execute(
-            text('SELECT titulo, fecha, eliminada FROM alarms')).fetchall()}
-        self.assertEqual(filas['Activa'].fecha, hoy_madrid().isoformat())   # la activa recibe fecha
-        self.assertIsNone(filas['Pausada'].fecha)                           # la pausada no
-        self.assertFalse(filas['Activa'].eliminada)                         # DEFAULT FALSE: no eliminada
-
-    def test_es_idempotente(self):
-        actualizar_columnas()
-        actualizar_columnas()     # una segunda vez no debe fallar ni duplicar columnas
+    def test_postgresql_usa_migraciones(self):
+        self.assertFalse(es_memoria('postgresql+psycopg2://u:p@host/bd'))
 
 
 class TestTituloAlarmaLargo(BaseTest):

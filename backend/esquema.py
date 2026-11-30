@@ -14,4 +14,5 @@ def comprobar_esquema(db):
     if faltan:
         raise RuntimeError('La base de datos no coincide con models.py. Falta: '
                            + ', '.join(faltan)
-                           + '. Añádelo a actualizar_columnas() o restaura una copia (backup_bd.py).')
+                           + '. Falta una migración (flask --app app db migrate). Si es tu app_salud.db local y es antigua, '
+                           'bórrala y ejecuta seed.py, o restaura una copia (backup_bd.py).')

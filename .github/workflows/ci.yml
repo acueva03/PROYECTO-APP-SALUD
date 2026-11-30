@@ -47,6 +47,15 @@ jobs:
           cache: pip
           cache-dependency-path: backend/requirements.txt
       - run: pip install -r backend/requirements.txt
+      # Crea la base vacía con las migraciones y comprueba que coinciden con models.py: "db check" falla si alguien
+      # cambia models.py (columna, tabla, índice) y se olvida de crear la migración (flask --app app db migrate).
+      - name: migraciones contra PostgreSQL
+        working-directory: backend
+        env:
+          DATABASE_URL: 'postgresql://postgres:postgres@localhost:5432/saludos_test'
+        run: |
+          flask --app app db upgrade
+          flask --app app db check
       - name: unittest contra PostgreSQL
         working-directory: backend
         env:
