@@ -12,7 +12,7 @@
 | **Documento de partida** | `REVISIÓN_GRUPO_2.md`, informe de revisión del 22/11/2026 |
 | **Resultado** | Se acepta con cambios. El informe recogía 32 problemas: 5 graves, 25 moderados y 2 leves (índice de errores ponderado: 5×10 + 25×3 + 2×1 = 127) |
 | **Grupo revisor (Grupo 1)** | Andrés Cuevas y Alberto Vilches |
-| **Grupo revisado (Grupo 2, Shelfie)** | Paula Martínez, Beatriz de Abajo e Iyán Díaz|
+| **Grupo revisado (Grupo 2, Shelfie)** | Paula Martínez, Beatriz de Arriba e Iyán Díaz|
 
 ## 2. Contenido
 
@@ -143,7 +143,7 @@ La sesión permitió entender el origen de los fallos y matizar varios de ellos.
 | Andrés Cuevas | Grupo 1 | Revisor | Acepta | |
 | Alberto Vilches | Grupo 1 | Revisor | Acepta | |
 | Paula Martínez | Grupo 2 (Shelfie) | Revisado | Acepta | |
-| Beatriz de Abajo | Grupo 2 (Shelfie) | Revisado | Acepta | |
+| Beatriz de Arriba | Grupo 2 (Shelfie) | Revisado | Acepta | |
 | Iyán Díaz | Grupo 2 (Shelfie) | Revisado | Acepta | |
 
 **¿Se acepta la revisión?** Sí, con los cambios expuestos
