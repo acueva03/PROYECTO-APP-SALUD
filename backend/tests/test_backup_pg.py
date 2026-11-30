@@ -6,7 +6,9 @@ de PostgreSQL disponibles (en el PATH o en la carpeta de la variable PG_BIN); si
 """
 import json
 import os
+import re
 import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -195,6 +197,16 @@ class TestRestaurar(BaseCopias):
             restaurar(self.carpeta / 'no_existe.dump', URL_LOCAL, 'pg_restore', ejecutar=Ejecutor(),
                       contar=lambda url: {}, salida=self.escribir)
 
+    def test_un_pg_restore_mas_nuevo_que_el_servidor_se_explica(self):
+        archivo = self.crear_copia({'users': 1})
+        ejecutor = Ejecutor(codigo=1, stderr='pg_restore: error: could not execute query: ERROR:  unrecognized '
+                                              'configuration parameter "transaction_timeout"\n'
+                                              'Command was: SET transaction_timeout = 0;')
+        with self.assertRaises(ErrorCopia) as cm:
+            restaurar(archivo, URL_LOCAL, 'pg_restore', ejecutar=ejecutor, contar=lambda url: {}, salida=self.escribir)
+        self.assertIn('MÁS NUEVA', str(cm.exception))
+        self.assertIn('--pg-bin', str(cm.exception))
+
 
 class TestLineaDeComandos(BaseCopias):
     def ejecutar(self, argumentos, entorno):
@@ -221,6 +233,21 @@ def _herramientas():
 PG_DUMP, PG_RESTORE = _herramientas()
 
 
+def version_de(herramienta):
+    """Versión principal de pg_dump / pg_restore: 'pg_restore (PostgreSQL) 16.16' -> 16."""
+    texto = subprocess.run([herramienta, '--version'], capture_output=True, text=True).stdout
+    return int(re.search(r'\(PostgreSQL\)\s+(\d+)', texto).group(1))
+
+
+def version_del_servidor(url):
+    motor = create_engine(url, **opciones_motor(url))
+    try:
+        with motor.connect() as con:
+            return int(con.execute(text('SHOW server_version_num')).scalar_one()) // 10000
+    finally:
+        motor.dispose()
+
+
 @unittest.skipIf(es_sqlite(URL_DE_TESTS) or not (PG_DUMP and PG_RESTORE),
                  'Solo con PostgreSQL de pruebas (TEST_DATABASE_URL) y pg_dump / pg_restore disponibles (PATH o PG_BIN)')
 class TestIdaYVueltaConPostgreSQL(BaseCopias):
@@ -229,8 +256,13 @@ class TestIdaYVueltaConPostgreSQL(BaseCopias):
     BASE_RESTAURADA = 'saludos_restaurada_test'
 
     def setUp(self):
+        url = url_base_de_datos({'DATABASE_URL': URL_DE_TESTS}, '')
+        servidor, herramienta = version_del_servidor(url), version_de(PG_RESTORE)
+        if herramienta > servidor:          # no se puede restaurar con una pg_restore más nueva que el servidor
+            self.skipTest(f'pg_restore {herramienta} es más nueva que el PostgreSQL de pruebas ({servidor}): '
+                          f'usa las herramientas de la versión {servidor} (variable PG_BIN)')
         super().setUp()
-        self.url = url_base_de_datos({'DATABASE_URL': URL_DE_TESTS}, '')
+        self.url = url
         self.motor = create_engine(self.url, **opciones_motor(self.url))
         db.metadata.drop_all(self.motor)
         db.metadata.create_all(self.motor)

@@ -114,6 +114,10 @@ def _explicar(stderr, secreto):
     if 'server version mismatch' in texto:
         return ('La versión de pg_dump es MÁS ANTIGUA que la del servidor, y pg_dump se niega. Instala las herramientas '
                 'de una versión igual o más nueva y pásalas con --pg-bin.\n' + ' '.join(texto.splitlines()[:2]))
+    if 'transaction_timeout' in texto:      # pg_restore 17 o más nuevo contra un servidor 16 o más antiguo
+        return ('La versión de pg_restore es MÁS NUEVA que la del servidor donde restauras, y ese servidor no entiende sus '
+                'órdenes. Restaura con las herramientas de PostgreSQL de la MISMA versión que el servidor de destino '
+                '(--pg-bin).\n' + ' '.join(texto.splitlines()[:2]))
     return ' '.join(texto.splitlines()[:4]) or 'la herramienta terminó con error sin explicación'
 
 
