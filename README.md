@@ -38,14 +38,18 @@ El proyecto ha sido gestionado bajo un marco de trabajo ágil adaptado, basado e
 ### Estructura del proyecto
 
 ```
-backend/     Servidor Flask: app.py (rutas y API), models.py (base de datos SQLite),
-             blueprints, validaciones.py, vinculos.py, esquema.py, backup_bd.py, seed.py
+backend/     Servidor Flask: app.py (rutas y API), models.py (las tablas), config_bd.py (SQLite o PostgreSQL),
+             blueprints, validaciones.py, vinculos.py, esquema.py, seed.py
+  migrations/  Historial de cambios de la base de datos (migraciones de Alembic); migraciones.py las aplica al arrancar
   tests/     Tests unitarios y de integración (test_*.py) y base_tests.py
+  Herramientas de datos: backup_bd.py (copia del archivo SQLite), backup_pg.py (copia y restauración de PostgreSQL),
+             migrar_sqlite_a_postgres.py (pasar los datos de un SQLite a PostgreSQL)
 frontend/
   templates/ Pantallas HTML (login, registro, paciente, supervisor, vincular, supervisor_salud)
   static/    JavaScript y CSS de cada pantalla
-doc/         Documentación del proyecto (incluido el documento de riesgos)
-.github/     Integración continua (tests y ESLint)
+doc/         Documentación del proyecto (incluido el documento de riesgos y Despliegue.md)
+render.yaml  Definición del servicio en Render (despliegue en la nube)
+.github/     Integración continua (tests con SQLite y con PostgreSQL, ESLint y despliegue automático)
 ```
 
 Archivos de JavaScript relevantes: `sos.js` (botón SOS, independiente del resto), `conexion.js` (alarmas del paciente),
@@ -57,7 +61,7 @@ Archivos de JavaScript relevantes: `sos.js` (botón SOS, independiente del resto
 
 - Todo cambio en la base de datos (columna, tabla o índice nuevos) se hace en `models.py` **y** en una migración, en el mismo commit. Desde `backend/`: `flask --app app db migrate -m "qué cambia"`, revisa a mano el archivo nuevo de `backend/migrations/versions/` y comprueba con `flask --app app db upgrade`. El CI falla (`flask db check`) si cambias `models.py` y olvidas la migración. La app aplica las migraciones sola al arrancar. Ya no existe `actualizar_columnas()`.
 - Antes de ejecutar los tests, haz una copia de seguridad: `python3 backend/backup_bd.py`.
-- Los tests usan una base de datos en memoria (`tests/base_tests.py` lo comprueba) y nunca deben tocar `app_salud.db`.
+- Los tests usan una base de datos en memoria (`tests/base_tests.py` lo comprueba) y nunca deben tocar `app_salud.db`. Con la variable `TEST_DATABASE_URL` también pueden usar una PostgreSQL de este ordenador cuyo nombre lleve `test` (como hace el CI); `tests/entorno_tests.py` rechaza cualquier otra base, porque cada test borra las tablas al terminar.
 - Cada funcionalidad nueva lleva, como mínimo, 3 tests.
 
 ## 4. Guía para Usuarios (Cómo usar la app)
@@ -90,6 +94,10 @@ Para ejecutar el código Python que da el enlace a la web con Flask, en la termi
      `SECRET_KEY=la_clave_generada_aqui`
 5. Arrancar la aplicación: `python3 backend/app.py` y abrir  http://127.0.0.1:5000
 
+**Qué base de datos usa.** Por defecto, el archivo SQLite local `backend/app_salud.db`, que se crea solo la primera vez que arrancas la app (con las migraciones) y es solo tuyo. Para trabajar contra otra base PostgreSQL, define `DATABASE_URL` en `backend/.env`. **Nunca** pongas ahí la de producción (Neon): para desarrollar, déjala sin definir.
+
+**Si tienes un `app_salud.db` de antes** y la app dice «La base de datos no coincide con models.py», bórralo y vuelve a ejecutar `python3 backend/seed.py` (o restaura una copia con `backup_bd.py`).
+
 ### Pruebas
 
 1. `python3 backend/backup_bd.py` (copia de seguridad de la base de datos)
@@ -105,9 +113,37 @@ Para ejecutar el código Python que da el enlace a la web con Flask, en la termi
    - `python3 -m unittest tests.test_paciente_riesgos -v`
    - `python3 -m unittest tests.test_notificaciones -v`
 
+**Contra PostgreSQL** (el motor de producción; el CI lo hace en cada push). Con una PostgreSQL instalada en tu ordenador, crea una base con `test` en el nombre (por ejemplo `saludos_test`) y, antes de ejecutar los tests, define en la terminal `TEST_DATABASE_URL` con su URL (por ejemplo `postgresql://postgres@localhost:5432/saludos_test`). Sin esa variable, los tests usan SQLite en memoria.
+
 Antes de cada entrega se repasa la lista de [`doc/PRUEBAS_MANUALES.md`](doc/PRUEBAS_MANUALES.md). Las pruebas de JavaScript se comprueban con ESLint (`npm install` y después `npx eslint`), y el mismo análisis y los tests se ejecutan automáticamente en GitHub Actions en cada push.
 
-## 6. Documentación
+## 6. Despliegue en la nube
 
+La app está publicada en **https://app-salud.onrender.com** (servidor en Render y base de datos PostgreSQL en Neon, ambos en la UE porque son datos de salud). En cada push a `main`, GitHub Actions ejecuta los tests (con SQLite y con PostgreSQL) y ESLint y, solo si pasan todos, Render publica la nueva versión. La guía completa, con las piezas, cómo comprobar que funciona y los problemas conocidos, está en **[`doc/Despliegue.md`](doc/Despliegue.md)**.
+
+### Variables de entorno
+
+Se configuran en Render (servicio `app-salud` > *Environment*); en local, en `backend/.env` (no se sube a GitHub). **Ninguna va nunca en el repositorio, ni en capturas, ni en el chat.**
+
+| Variable | Para qué sirve |
+|---|---|
+| `DATABASE_URL` | Conexión a PostgreSQL. Sin ella se usa el SQLite local |
+| `SECRET_KEY` | Firma las sesiones |
+| `PRODUCCION` | Con valor `1`, las cookies de sesión solo viajan por HTTPS |
+| `FIREBASE_CREDENTIALS` | Credenciales de Firebase para las notificaciones push |
+| `CRON_TOKEN` | Clave que debe enviar el cron a `/interno/tick` |
+| `ANDROID_SHA256_CERT_FINGERPRINT` | Huella de la firma de la app Android (opcional) |
+
+Las variables que solo sirven para desarrollar (`TEST_DATABASE_URL`, `PG_BIN`, `CARPETA_COPIAS`, `RESTORE_DATABASE_URL`) están explicadas en `doc/Despliegue.md`.
+
+### Base de datos: migraciones, copias de seguridad y paso de datos
+
+- **Cambiar la estructura:** con una migración, en el mismo commit que `models.py` (ver «Reglas de trabajo»). La app las aplica sola al arrancar.
+- **Copia de seguridad de PostgreSQL:** `python backend/backup_pg.py` (necesita `pg_dump`). Guarda la copia fuera del repositorio. Para restaurar: `--restaurar`, ensayando siempre primero en una base local.
+- **Pasar los datos de un SQLite a PostgreSQL:** `python backend/migrar_sqlite_a_postgres.py --origen backend/app_salud.db --simulacro` (ensayo que no guarda nada). El destino debe estar vacío.
+
+## 7. Documentación
+
+- **[Despliegue en la nube](doc/Despliegue.md)**: piezas, variables, migraciones, copias de seguridad y problemas conocidos.
 - **[Wiki del proyecto](https://github.com/acueva03/PROYECTO-APP-SALUD/wiki)**: páginas detalladas de cada funcionalidad.
 - **Carpeta [`doc/`](doc)**: documento de riesgos y resto de documentación del Sprint.

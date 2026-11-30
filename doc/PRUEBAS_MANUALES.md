@@ -76,3 +76,17 @@ Marca cada punto; si alguno falla, no se entrega.
 - [ ] «Ya lo hice» y «Posponer 10 min» desde la notificación funcionan.
 - [ ] Al crear la primera alarma, la app pide el permiso de notificaciones (no nada más abrirla).
 - [ ] Con la app abierta, la alarma no suena dos veces (notificación y sonido web).
+
+## 9. Servidor en la nube (P1)
+
+Se hace contra `https://app-salud.onrender.com`, **no** con `seed.py` (crearía usuarios con contraseña `1234` en una web pública). Las cuentas se crean desde «Crear una cuenta». Guía completa: [`Despliegue.md`](Despliegue.md).
+
+- [ ] `https://app-salud.onrender.com/salud` responde `{"ok": true}` (la base de datos contesta).
+- [ ] **Dos dispositivos distintos:** registrar un paciente desde un móvil (o un ordenador) y un supervisor desde otro, cada uno con su propia conexión. Vincularlos con el código o el QR: el supervisor ve al paciente en su panel aunque estén en ordenadores diferentes.
+- [ ] El paciente crea una alarma y pulsa «Ya lo hice»: el supervisor, desde su otro dispositivo, la ve (y ve la toma confirmada).
+- [ ] **Reinicio sin perder nada:** en Render (servicio `app-salud` > *Manual Deploy* > *Deploy latest commit*), esperar a que termine y recargar la página con la sesión ya iniciada: la sesión sigue abierta (`SECRET_KEY` fija) y los datos siguen ahí (base de datos en Neon).
+- [ ] En DevTools (*Application* > *Cookies*), la cookie de sesión es `Secure` y `HttpOnly` (`PRODUCCION=1`).
+- [ ] En Render > *Logs*, el arranque escribe `Base de datos: postgresql+psycopg2://...` sin la contraseña a la vista.
+- [ ] En cron-job.org > *Historial*, las ejecuciones de `app-salud tick` dan 200.
+- [ ] En GitHub > *Actions*, el último push tiene en verde `tests-python`, `tests-postgres`, `eslint` y `deploy`.
+- [ ] **Copia de seguridad y restauración** (con una PostgreSQL local de pruebas, nunca sobre la de internet): `python backend/backup_pg.py` crea la copia; `python backend/backup_pg.py --restaurar <archivo>` la restaura en la base de `RESTORE_DATABASE_URL`, y todas las tablas salen `OK` (comprobar sobre todo usuarios, vínculos, alarmas y tomas). Pasos en `Despliegue.md`, apartado 7.
