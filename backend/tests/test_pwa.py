@@ -2,7 +2,8 @@ import json
 import os
 import re
 import tempfile
-os.environ['DATABASE_URL'] = 'sqlite:///:memory:'   # PRIMERO: fija DATABASE_URL en memoria antes de importar app
+from entorno_tests import fijar_url_de_tests
+fijar_url_de_tests()   # PRIMERO: fija DATABASE_URL de pruebas antes de importar app
 
 from base_tests import BaseTest
 from app import app, _version_cache_estaticos

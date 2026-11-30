@@ -79,8 +79,15 @@ class TestSalud(BaseTest):
 
 
 class TestTomasPendientes(BaseTest):
+    def setUp(self):
+        super().setUp()
+        # La alarma tiene que existir de verdad: PostgreSQL comprueba la clave foránea (SQLite no)
+        self.alarma = Alarm(user_id=self.maria.id, titulo='P', hora='08:00')
+        db.session.add(self.alarma)
+        db.session.commit()
+
     def crear_toma(self, horas_atras, estado='PENDIENTE'):
-        db.session.add(RegistroToma(alarma_id=1, user_id=self.maria.id, titulo='P',
+        db.session.add(RegistroToma(alarma_id=self.alarma.id, user_id=self.maria.id, titulo='P',
                                     fecha_prevista=HOY(), hora_prevista='08:00',
                                     estado=estado, creado=ahora() - timedelta(hours=horas_atras)))
 

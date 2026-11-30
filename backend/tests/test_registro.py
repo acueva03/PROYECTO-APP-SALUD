@@ -1,5 +1,6 @@
 import os
-os.environ['DATABASE_URL'] = 'sqlite:///:memory:'   # ANTES de importar app: así nunca se toca app_salud.db
+from entorno_tests import fijar_url_de_tests
+fijar_url_de_tests()   # ANTES de importar app: así nunca se toca app_salud.db
 
 import unittest
 from app import app, rellenar_usernames

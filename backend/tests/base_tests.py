@@ -6,7 +6,8 @@ backend_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if backend_dir not in sys.path:
     sys.path.insert(0, backend_dir)
 
-os.environ['DATABASE_URL'] = 'sqlite:///:memory:'   # SIEMPRE antes de importar app
+from entorno_tests import fijar_url_de_tests, comprobar_url_de_tests
+fijar_url_de_tests()   # SIEMPRE antes de importar app (SQLite en memoria, o PostgreSQL de pruebas si hay TEST_DATABASE_URL)
 
 import unittest
 from app import app
@@ -16,9 +17,7 @@ from models import db, User
 class BaseTest(unittest.TestCase):
 
     def setUp(self):
-        uri = app.config['SQLALCHEMY_DATABASE_URI']
-        if ':memory:' not in uri:
-            raise RuntimeError(f'¡Los tests apuntan a una BD real! ({uri})')
+        comprobar_url_de_tests(app.config['SQLALCHEMY_DATABASE_URI'])   # los tests borran las tablas: nunca una BD real
 
         app.config['TESTING'] = True
         self.cliente = app.test_client()
