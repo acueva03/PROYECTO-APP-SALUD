@@ -1006,7 +1006,9 @@ def pagina_offline():
 
 @app.errorhandler(500)
 def error_interno(e):
+    db.session.rollback()
+    print('ERROR 500:', e)
     return jsonify({'error': 'Error interno del servidor'}), 500
 
 if __name__ == '__main__':
-    app.run(debug=True)
+    app.run(debug=os.environ.get('PRODUCCION') != '1')

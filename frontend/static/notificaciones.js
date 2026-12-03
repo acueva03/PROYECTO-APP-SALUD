@@ -72,7 +72,8 @@
             await fetch('/api/dispositivos', {
                 method: 'DELETE',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ token: tokenRegistrado })
+                body: JSON.stringify({ token: tokenRegistrado }),
+                keepalive: true
             });
             console.log('[Push] Dispositivo desregistrado del servidor.');
         } catch (err) {
@@ -134,7 +135,7 @@
         if (tipo === 'SOS' || tipo === 'TOMA_SIN_CONFIRMAR' || tipo === 'CHECKIN_PERDIDO' || tipo === 'ALARMA_NO_SONO') {
             window.location.assign('/supervisor');
         } else if (tipo === 'SOS_ATENDIDO') {
-            window.location.assign('/paciente');
+            window.location.assign('/');
         }
     });
 
@@ -142,7 +143,7 @@
     document.addEventListener('DOMContentLoaded', () => {
         const enlacesLogout = document.querySelectorAll('a[href*="/logout"], .enlace-salir');
         enlacesLogout.forEach((enlace) => {
-            enlace.addEventListener('click', (e) => {
+            enlace.addEventListener('click', () => {
                 desregistrarDispositivo();
             });
         });

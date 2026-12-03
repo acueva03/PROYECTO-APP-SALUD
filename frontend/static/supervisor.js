@@ -222,7 +222,7 @@ async function consultarTomas() {
             listaTomas.append(vacio);
         }
         for (const t of tomas) {
-            const minutos = Math.floor((Date.now() - new Date(t.creado).getTime()) / 60000);
+            const minutos = Math.max(0, Math.floor((Date.now() - new Date(t.creado).getTime()) / 60000));
             const li = document.createElement('li');
             li.textContent = t.dependiente + ' · ' + t.titulo + ' (prevista a las ' + t.hora_prevista + ', sin confirmar desde hace ' + minutos + ' min)';
             if (minutos >= MINUTOS_PARA_AVISO_ROJO) li.classList.add('toma-tarde');

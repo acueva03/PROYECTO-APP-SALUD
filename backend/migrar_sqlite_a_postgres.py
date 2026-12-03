@@ -165,7 +165,11 @@ def main(argv=None, entorno=None, salida=print, pedir=input):
                 return 1
 
         destino = create_engine(url, **opciones_motor(url))
-        resultados = migrar(origen, destino, simulacro=args.simulacro, salida=salida)
+        try:
+            resultados = migrar(origen, destino, simulacro=args.simulacro, salida=salida)
+        finally:
+            origen.dispose()
+            destino.dispose()
     except ErrorMigracion as error:
         salida(f'ERROR: {error}')
         return 1

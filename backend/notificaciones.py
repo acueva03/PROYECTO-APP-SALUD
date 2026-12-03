@@ -6,6 +6,7 @@ import json
 import logging
 import threading
 
+from flask import current_app, has_app_context
 from models import db, DispositivoPush, User, AvisoEnviado
 
 logger = logging.getLogger(__name__)
@@ -94,8 +95,12 @@ def marcar_avisado(tipo, clave, user_id=None):
 # ---------------------------------------------------------------------------
 # Envío de notificaciones a través de FCM
 # ---------------------------------------------------------------------------
-def _limpiar_token_invalido(token):
+def _limpiar_token_invalido(token, flask_app=None):
     """Elimina de la base de datos un token no válido o caducado."""
+    if flask_app is not None and not has_app_context():
+        with flask_app.app_context():
+            _limpiar_token_invalido(token)
+        return
     try:
         disp = DispositivoPush.query.filter_by(token=token).first()
         if disp:
@@ -107,7 +112,7 @@ def _limpiar_token_invalido(token):
         logger.error(f"Error al eliminar token inválido: {e}")
 
 
-def _enviar_a_tokens(tokens, tipo, titulo, cuerpo, datos=None):
+def _enviar_a_tokens(tokens, tipo, titulo, cuerpo, datos=None, flask_app=None):
     """Envía el push a una lista de tokens utilizando Firebase Cloud Messaging.
     Si FCM no está activo, registra el aviso en log sin lanzar errores."""
     if not tokens:
@@ -163,7 +168,7 @@ def _enviar_a_tokens(tokens, tipo, titulo, cuerpo, datos=None):
                 err_str = str(err).lower()
                 if 'unregistered' in err_str or 'invalidargument' in err_str or 'not-found' in err_str:
                     logger.warning(f"Token FCM caducado o inválido: eliminando.")
-                    _limpiar_token_invalido(token)
+                    _limpiar_token_invalido(token, flask_app=flask_app)
                 else:
                     logger.error(f"Error al enviar push a token individual: {err}")
     except Exception as global_err:
@@ -175,9 +180,10 @@ def _enviar_a_tokens(tokens, tipo, titulo, cuerpo, datos=None):
 def _despachar_tokens(tokens, tipo, titulo, cuerpo, datos, en_segundo_plano):
     """Envía a una lista de tokens en segundo plano o de forma síncrona según el entorno."""
     if en_segundo_plano and not os.environ.get('TESTING'):
+        flask_app = current_app._get_current_object() if has_app_context() else None
         hilo = threading.Thread(
             target=_enviar_a_tokens,
-            args=(tokens, tipo, titulo, cuerpo, datos),
+            args=(tokens, tipo, titulo, cuerpo, datos, flask_app),
             daemon=True
         )
         hilo.start()

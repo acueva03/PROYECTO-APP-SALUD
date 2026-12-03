@@ -142,7 +142,7 @@
             pendientes.append(liTexto('Todo confirmado: no hay recordatorios pendientes.', 'lista-vacia'));
         }
         for (const t of datos.tomas_pendientes) {
-            const minutos = Math.floor((Date.now() - new Date(t.creado).getTime()) / 60000);
+            const minutos = Math.max(0, Math.floor((Date.now() - new Date(t.creado).getTime()) / 60000));
             pendientes.append(liTexto(
                 t.titulo + (t.dosis ? ' (' + t.dosis + ')' : '') + ' · prevista a las ' + t.hora_prevista +
                 ' · sin confirmar desde hace ' + minutos + ' min',

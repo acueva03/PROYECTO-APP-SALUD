@@ -70,6 +70,7 @@
 {% block pie %}Estos datos los verá tu supervisor y servirán en una emergencia.{% endblock %}
 
 {% block scripts %}
+<script src="{{ url_for('static', filename='accesibilidad.js') }}"></script>
 <script src="{{ url_for('static', filename='peso.js') }}"></script>
 <script src="{{ url_for('static', filename='ficha.js') }}"></script>
 {% endblock %}
