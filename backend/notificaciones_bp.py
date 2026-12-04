@@ -181,30 +181,32 @@ def procesar_tomas_sin_confirmar():
             if (momento_actual - creado_utc) >= timedelta(minutes=MINUTOS_RETARDO_AVISO_TOMA):
                 clave = f"toma:{toma.id}"
                 if not ya_avisado('TOMA_SIN_CONFIRMAR', clave):
-                    enviar_a_supervisores_de(
+                    enviados = enviar_a_supervisores_de(
                         paciente_id=dep.id,
                         tipo='TOMA_SIN_CONFIRMAR',
                         titulo=f"Toma sin confirmar: {dep.nombre}",
-                        cuerpo=f"La toma '{toma.titulo}' lleva más de 15 minutos sin confirmar.",
+                        cuerpo=f"{dep.nombre} tiene una toma pendiente de confirmar desde hace más de 15 minutos. Entra en SaludOS para ver los detalles.",
                         datos={'toma_id': str(toma.id), 'paciente_id': str(dep.id)}
                     )
-                    marcar_avisado('TOMA_SIN_CONFIRMAR', clave, user_id=dep.id)
-                    avisos_enviados += 1
+                    if not isinstance(enviados, int) or enviados > 0:
+                        marcar_avisado('TOMA_SIN_CONFIRMAR', clave, user_id=dep.id)
+                        avisos_enviados += 1
 
         # 2. Alarmas que no han sonado en el móvil
         alarmas_no_sonadas = alarmas_sin_sonar_de(dep.id, 24)
         for alarma, momento in alarmas_no_sonadas:
             clave = f"alarma_no_sono:{alarma.id}:{alarma.fecha}:{alarma.hora}"
             if not ya_avisado('ALARMA_NO_SONO', clave):
-                enviar_a_supervisores_de(
+                enviados = enviar_a_supervisores_de(
                     paciente_id=dep.id,
                     tipo='ALARMA_NO_SONO',
                     titulo=f"Alarma no sonada: {dep.nombre}",
-                    cuerpo=f"La alarma '{alarma.titulo}' no ha sonado en el móvil de {dep.nombre}.",
+                    cuerpo=f"Una alarma programada de {dep.nombre} no ha sonado en su dispositivo. Entra en SaludOS para revisarla.",
                     datos={'alarma_id': str(alarma.id), 'paciente_id': str(dep.id)}
                 )
-                marcar_avisado('ALARMA_NO_SONO', clave, user_id=dep.id)
-                avisos_enviados += 1
+                if not isinstance(enviados, int) or enviados > 0:
+                    marcar_avisado('ALARMA_NO_SONO', clave, user_id=dep.id)
+                    avisos_enviados += 1
 
     return avisos_enviados
 

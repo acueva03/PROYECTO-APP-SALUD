@@ -94,6 +94,17 @@ class TestBorradoLogico(BaseRiesgos):
         self.assertTrue(db.session.get(Alarm, alarma.id).eliminada)
         self.assertEqual(self.cli('alberto').post(url).status_code, 200)  # su supervisor sí (3.14.3)
 
+    def test_supervisor_restaurar_alarma_notifica_al_paciente(self):
+        from unittest.mock import patch
+        alarma = self.crear_alarma(self.maria, titulo='Sintrom')
+        self.cli('maria').delete(f'/api/alarmas/{alarma.id}')
+        with patch('app.enviar_a_usuario') as mock_envio:
+            r = self.cli('alberto').post(f'/api/alarmas/{alarma.id}/restaurar')
+            self.assertEqual(r.status_code, 200)
+            self.assertTrue(mock_envio.called)
+            self.assertEqual(mock_envio.call_args[0][0], self.maria.id)
+            self.assertEqual(mock_envio.call_args[0][1], 'ALARMA_RESTAURADA')
+
     def test_recuperar_alarma_pasada_la_reprograma(self):
         # Una alarma activa cuya hora ya pasó no debe sonar como "perdida" nada más recuperarla
         alarma = self.crear_alarma(self.maria, minutos=-120)

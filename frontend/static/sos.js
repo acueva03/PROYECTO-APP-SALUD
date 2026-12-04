@@ -62,7 +62,15 @@
         }
 
         if (respuesta.ok) {
-            mostrar('Aviso enviado. Tu supervisor ha sido notificado.', false);
+            let datos = {};
+            try { datos = await respuesta.json(); } catch (_e) { datos = {}; }
+            if (respuesta.status === 200) {
+                mostrar('Ya hay un aviso SOS activo en el servidor. Si es urgente, LLAME AL 112.', false);
+            } else if (typeof datos.dispositivos_notificados === 'number' && datos.dispositivos_notificados > 0) {
+                mostrar('Aviso registrado y enviado a ' + datos.dispositivos_notificados + ' dispositivo(s) de tu supervisor. Si es urgente, llama al 112.', false);
+            } else {
+                mostrar('Aviso registrado en el servidor (pendiente de entrega push). Tu supervisor lo verá si tiene el panel abierto. Si es urgente, LLAME AL 112.', false);
+            }
         } else if (respuesta.status === 401) {
             console.error('SOS: sesión caducada (401)');
             mostrar('Tu sesión ha caducado: tu supervisor NO ha recibido el aviso. LLAME AL 112 y después vuelve a entrar.', true);

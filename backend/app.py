@@ -358,14 +358,19 @@ def activar_sos():
     if not guardar_en_bd(): return jsonify({'error': 'Error interno'}), 500
     print("ALERTA SOS RECIBIDA:", alerta.id)
     # P4 (Andrés): Notificación push inmediata al supervisor
-    enviar_a_supervisores_de(
+    enviados = enviar_a_supervisores_de(
         usuario.id,
         'SOS',
         f"SOS: {usuario.nombre} necesita ayuda",
         "Ha pulsado el botón de emergencia SOS.",
         datos={'alerta_id': str(alerta.id), 'paciente_id': str(usuario.id)}
     )
-    return jsonify({'mensaje': 'Alerta SOS emitida', 'alerta_id': alerta.id}), 201
+    dispositivos = enviados if isinstance(enviados, int) else 0
+    return jsonify({
+        'mensaje': 'Alerta SOS emitida',
+        'alerta_id': alerta.id,
+        'dispositivos_notificados': dispositivos,
+    }), 201
 
 @app.route('/api/mis-alertas', methods=['GET'])
 def alertas_activas():
@@ -490,6 +495,14 @@ def restaurar_alarma(alarma_id):
     alarma.eliminada_en = None
     reprogramar_si_ya_paso(alarma)
     if not guardar_en_bd(): return jsonify({'error': 'No se pudo recuperar la alarma'}), 500
+    if es_su_supervisor:
+        enviar_a_usuario(
+            alarma.user_id,
+            'ALARMA_RESTAURADA',
+            'Alarma restaurada',
+            f'Tu supervisor {usuario.nombre} ha restaurado una alarma eliminada.',
+            datos={'alarma_id': str(alarma.id), 'tipo': 'ALARMA_RESTAURADA'},
+        )
     return jsonify({'mensaje': 'Alarma recuperada', 'alarma': alarma_a_dict(alarma)}), 200
 
 def fecha_local_plausible(fecha_local):

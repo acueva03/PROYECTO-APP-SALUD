@@ -238,14 +238,15 @@ def procesar_checkins_perdidos():
         if ya_avisado('CHECKIN_PERDIDO', clave):
             continue
 
-        enviar_a_supervisores_de(
+        enviados = enviar_a_supervisores_de(
             paciente_id=paciente.id,
             tipo='CHECKIN_PERDIDO',
             titulo=f'Check-in sin hacer: {paciente.nombre}',
             cuerpo=f'{paciente.nombre} no ha confirmado hoy que está bien (hora límite: {limite}).',
             datos={'tipo': 'CHECKIN_PERDIDO', 'paciente_id': str(paciente.id), 'fecha': hoy},
         )
-        marcar_avisado('CHECKIN_PERDIDO', clave, user_id=paciente.id)
-        avisos_enviados += 1
+        if not isinstance(enviados, int) or enviados > 0:
+            marcar_avisado('CHECKIN_PERDIDO', clave, user_id=paciente.id)
+            avisos_enviados += 1
 
     return avisos_enviados

@@ -199,7 +199,7 @@
             await sincronizar(ultimas);
             if (estado !== 'granted') {
                 const texto = $('texto-alarmas-nativas');
-                if (texto) texto.textContent += ' Si no aparece la ventana de permiso, actívalas en Ajustes del móvil > Aplicaciones > App Salud > Notificaciones.';
+                if (texto) texto.textContent += ' Si no aparece la ventana de permiso, actívalas en Ajustes del móvil > Aplicaciones > SaludOS > Notificaciones.';
             }
             return estado === 'granted';
         } catch (error) {

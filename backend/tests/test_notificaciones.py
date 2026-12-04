@@ -267,6 +267,60 @@ class TestTickEIdempotencia(BaseTest):
         self.assertEqual(avisos2, 0)
         self.assertEqual(mock_envio.call_count, 1)
 
+    @patch('notificaciones_bp.enviar_a_supervisores_de', return_value=0)
+    def test_toma_sin_confirmar_con_cero_dispositivos_no_marca_avisado(self, mock_envio):
+        alarma = Alarm(user_id=self.maria.id, titulo='Ibuprofeno 600', hora='08:00', activa=True)
+        db.session.add(alarma)
+        db.session.commit()
+
+        toma = RegistroToma(
+            alarma_id=alarma.id,
+            user_id=self.maria.id,
+            titulo='Ibuprofeno 600',
+            fecha_prevista='2026-11-22',
+            hora_prevista='08:00',
+            estado='PENDIENTE',
+            creado=ahora() - timedelta(minutes=20)
+        )
+        db.session.add(toma)
+        db.session.commit()
+
+        avisos = procesar_tomas_sin_confirmar()
+        self.assertEqual(avisos, 0)
+        self.assertEqual(mock_envio.call_count, 1)
+        self.assertFalse(ya_avisado('TOMA_SIN_CONFIRMAR', f'toma:{toma.id}'))
+
+    @patch('notificaciones_bp.enviar_a_supervisores_de', return_value=1)
+    def test_toma_sin_confirmar_cuerpo_generico_sin_datos_medicos(self, mock_envio):
+        alarma = Alarm(user_id=self.maria.id, titulo='Sintrom 4mg', hora='08:00', activa=True)
+        db.session.add(alarma)
+        db.session.commit()
+
+        toma = RegistroToma(
+            alarma_id=alarma.id,
+            user_id=self.maria.id,
+            titulo='Sintrom 4mg',
+            fecha_prevista='2026-11-22',
+            hora_prevista='08:00',
+            estado='PENDIENTE',
+            creado=ahora() - timedelta(minutes=20)
+        )
+        db.session.add(toma)
+        db.session.commit()
+
+        procesar_tomas_sin_confirmar()
+        self.assertTrue(mock_envio.called)
+        cuerpo = mock_envio.call_args.kwargs.get('cuerpo', '')
+        self.assertNotIn('Sintrom', cuerpo)
+        self.assertNotIn('4mg', cuerpo)
+
+    @patch('app.enviar_a_supervisores_de', return_value=0)
+    def test_sos_devuelve_dispositivos_notificados_cero(self, _mock_envio):
+        self.login('maria')
+        resp = self.cliente.post('/api/sos')
+        self.assertEqual(resp.status_code, 201)
+        self.assertEqual(resp.get_json().get('dispositivos_notificados'), 0)
+
 
 class TestPreferenciasNotificacion(BaseTest):
 
